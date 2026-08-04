@@ -53,22 +53,24 @@ papercut review session.log   # reads $PAPERCUT_LLM_API_KEY, model, base URL
 | `PAPERCUT_DB` | SQLite path | `./papercuts.sqlite` |
 | `PAPERCUT_MD` | rendered markdown path | `./PAPERCUTS.md` |
 | `PAPERCUT_MODEL` | model stamped on entries | `unknown` |
-| `PAPERCUT_LLM_BASE_URL` | OpenAI-compatible endpoint for `review` | `https://api.openai.com/v1` |
-| `PAPERCUT_LLM_MODEL` | model used by `review` | `gpt-5.6-luna` |
+| `PAPERCUT_LLM_BASE_URL` | OpenAI-compatible endpoint for `review` | `https://openrouter.ai/api/v1` |
+| `PAPERCUT_LLM_MODEL` | model used by `review` | `deepseek/deepseek-v4-flash-0731` |
 | `PAPERCUT_LLM_API_KEY` | API key for `review` (never logged) | *(required)* |
+| `OPENROUTER_API_KEY` | fallback API key (OpenRouter) for `review` | *(optional)* |
 
 ### `review` is provider-agnostic
 
 `papercut review` talks to **any endpoint that speaks the OpenAI chat-completions wire
-format**. Point it at gpt, Gemini's compatible endpoint, Claude via a gateway, or a
-local llama.cpp server — all by changing `PAPERCUT_LLM_BASE_URL` / `PAPERCUT_LLM_MODEL` /
-`PAPERCUT_LLM_API_KEY`. Set it per-run with `--base-url` / `--model` / `--api-key`.
-Transcript can be a file or `-` for stdin.
+format** — OpenRouter (the default), gpt, Gemini's compatible endpoint, Claude via a
+gateway, or a local llama.cpp server — all by changing `PAPERCUT_LLM_BASE_URL` /
+`PAPERCUT_LLM_MODEL` / `PAPERCUT_LLM_API_KEY`. Set it per-run with `--base-url` /
+`--model` / `--api-key`. Transcript can be a file or `-` for stdin.
+
+Defaults to **OpenRouter** with the session model `deepseek/deepseek-v4-flash-0731`;
+set `OPENROUTER_API_KEY` in the environment (or `--api-key` per run).
 
 ```
-PAPERCUT_LLM_BASE_URL=https://api.example.com/v1 \
-PAPERCUT_LLM_MODEL=my-model \
-PAPERCUT_LLM_API_KEY=sk-... \
+OPENROUTER_API_KEY=sk-or-... \
 papercut review session.log
 ```
 

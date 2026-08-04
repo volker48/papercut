@@ -27,17 +27,22 @@ impl ReviewConfig {
     ) -> Result<Self> {
         let base_url = base_url_override
             .or_else(|| env_nonempty("PAPERCUT_LLM_BASE_URL"))
-            .unwrap_or_else(|| "https://api.openai.com/v1".to_string());
+            .unwrap_or_else(|| "https://openrouter.ai/api/v1".to_string());
         let model = model_override
             .or_else(|| env_nonempty("PAPERCUT_LLM_MODEL"))
-            .unwrap_or_else(|| "gpt-5.6-luna".to_string());
+            .unwrap_or_else(|| "deepseek/deepseek-v4-flash-0731".to_string());
         let api_key = api_key_override
             .or_else(|| env_nonempty("PAPERCUT_LLM_API_KEY"))
+            .or_else(|| env_nonempty("OPENROUTER_API_KEY"))
             .with_context(|| {
-                "no API key found. Set PAPERCUT_LLM_API_KEY (or pass --api-key). \
-                 Key is read from env only, never logged."
+                "no API key found. Set PAPERCUT_LLM_API_KEY or OPENROUTER_API_KEY \
+                 (or pass --api-key). Key is read from env only, never logged."
             })?;
-        Ok(Self { base_url, model, api_key })
+        Ok(Self {
+            base_url,
+            model,
+            api_key,
+        })
     }
 }
 
@@ -89,6 +94,9 @@ pub fn mine(transcript: &str, cfg: &ReviewConfig) -> Result<Vec<MinedPapercut>> 
     let resp = client
         .post(&url)
         .bearer_auth(&cfg.api_key)
+        // OpenRouter attribution headers (harmless for other OpenAI-compatible hosts)
+        .header("HTTP-Referer", "https://github.com/volker48/papercut")
+        .header("X-Title", "papercut")
         .json(&body)
         .send()
         .with_context(|| format!("POST {url}"))?;
