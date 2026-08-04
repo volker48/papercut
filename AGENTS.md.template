@@ -1,0 +1,33 @@
+# Log papercuts
+
+When you hit a small friction while working — a tool call that missed and had to be
+retried, a confusing or undocumented setup step, a flaky command, a stale cache, a
+misleading error, a non-obvious gotcha — log it to the papercuts store via:
+
+```
+papercut log "<what you were doing > what got in the way>"
+```
+
+One or two sentences. A guess at the cause/fix is a bonus. Do this **proactively, in
+the moment**, even though none of these are blocking — logged together they show where
+the repo needs sanding down.
+
+This is distinct from:
+- **LOG / notes** — what you accomplished.
+- **Issue tracker / bugs** — real bugs and tracked work.
+
+A papercut is a *small, self-inflicted, fixable* friction, not a bug report.
+
+### Rules
+- Prefer the shell command form; the CLI auto-categorizes and dedupes.
+- Don't log the same papercut twice — the tool skips near-duplicates.
+- Mark items resolved with `papercut done <id>` once fixed.
+
+### Whole-session review (user-triggered only)
+To mine a whole session for papercuts at once, the user runs:
+
+```
+papercut review <transcript>
+```
+
+This is **user-triggered** — do not run the review yourself unprompted.
