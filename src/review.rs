@@ -34,9 +34,11 @@ impl ReviewConfig {
         let api_key = api_key_override
             .or_else(|| env_nonempty("PAPERCUT_LLM_API_KEY"))
             .or_else(|| env_nonempty("OPENROUTER_API_KEY"))
+            .or_else(|| dotenv_value("OPENROUTER_API_KEY"))
+            .or_else(|| dotenv_value("PAPERCUT_LLM_API_KEY"))
             .with_context(|| {
                 "no API key found. Set PAPERCUT_LLM_API_KEY or OPENROUTER_API_KEY \
-                 (or pass --api-key). Key is read from env only, never logged."
+                 (or pass --api-key). Key is read from env / Hermes .env only, never logged."
             })?;
         Ok(Self {
             base_url,
@@ -51,6 +53,43 @@ fn env_nonempty(k: &str) -> Option<String> {
         Ok(v) if !v.is_empty() => Some(v),
         _ => None,
     }
+}
+
+/// Read a KEY=value from Hermes' `~/.hermes/.env` (or `$HERMES_HOME/.env`) so the key
+/// works even when tool subprocesses don't inherit the exported env var. Lines are
+/// parsed as `KEY=VALUE`, comments/blank lines ignored; never logs the value.
+fn dotenv_value(key: &str) -> Option<String> {
+    let home = std::env::var("HERMES_HOME")
+        .ok()
+        .filter(|h| !h.is_empty())
+        .or_else(|| std::env::var("HOME").ok())
+        .unwrap_or_default();
+    let mut candidates = Vec::new();
+    if !home.is_empty() {
+        candidates.push(std::path::PathBuf::from(&home).join(".env"));
+        candidates.push(std::path::PathBuf::from(&home).join(".hermes").join(".env"));
+    }
+    candidates.push(std::path::PathBuf::from(format!("{}/.hermes/.env", home)));
+    for path in candidates {
+        if let Ok(content) = std::fs::read_to_string(&path) {
+            for line in content.lines() {
+                let line = line.trim();
+                if line.is_empty() || line.starts_with('#') {
+                    continue;
+                }
+                if let Some(eq) = line.find('=') {
+                    let k = line[..eq].trim();
+                    let v = line[eq + 1..].trim();
+                    // strip optional surrounding quotes
+                    let v = v.trim_matches(|c| c == '"' || c == '\'');
+                    if k == key && !v.is_empty() {
+                        return Some(v.to_string());
+                    }
+                }
+            }
+        }
+    }
+    None
 }
 
 /// A mined papercut extracted from the transcript by the model.
